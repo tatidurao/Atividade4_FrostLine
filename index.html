@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diferenciação Planetária: Rochosos vs. Gasosos</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #020205;
+      font-family: 'Inter', sans-serif;
+      color: #ffffff;
+    }
+
+    #space-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .ui-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2.2rem;
+      pointer-events: none;
+    }
+
+    /* Animação para recolher o texto e limpar a visão */
+    .collapsible-text {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      max-height: 800px;
+      opacity: 1;
+      overflow: hidden;
+    }
+
+    .collapsible-text.collapsed {
+      max-height: 0;
+      opacity: 0;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+    }
+
+    header {
+      pointer-events: auto;
+      max-width: 680px;
+      animation: fadeIn 1.2s ease-out;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.8rem;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      backdrop-filter: blur(5px);
+    }
+
+    .toggle-ui-btn {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+      padding: 0.35rem 0.8rem;
+      border-radius: 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .toggle-ui-btn:hover {
+      background: rgba(56, 189, 248, 0.3);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.3rem;
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 50%, #ef4444 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.8rem;
+    }
+
+    .content-card {
+      pointer-events: auto;
+      background: rgba(10, 10, 22, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      padding: 1.4rem;
+      border-radius: 16px;
+      max-width: 520px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .content-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      color: #7dd3fc;
+      margin-bottom: 0.4rem;
+    }
+
+    .content-card p {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 0.8rem;
+    }
+
+    .content-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .mode-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #94a3b8;
+      padding: 0.55rem 0.6rem;
+      border-radius: 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-align: center;
+    }
+
+    .mode-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .mode-btn.active-rocky {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .mode-btn.active-gas {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .mode-btn.active-overview {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: #f59e0b;
+      color: #fde68a;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .control-panel {
+      pointer-events: auto;
+      background: rgba(10, 10, 22, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      backdrop-filter: blur(20px);
+      padding: 1.2rem 1.6rem;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      color: #7dd3fc;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: #1e293b;
+      outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 12px #38bdf8;
+      transition: transform 0.1s ease;
+    }
+
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .btn-action {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(245, 158, 11, 0.3));
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-action:hover {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.5), rgba(245, 158, 11, 0.5));
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+      text-align: center;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .metric-name {
+      font-size: 0.65rem;
+      color: #94a3b8;
+      display: block;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem;
+      color: #ffffff;
+      margin-top: 0.2rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="space-canvas"></canvas>
+
+  <div class="ui-container">
+    <header>
+      <div class="header-top">
+        <span class="badge">Capítulo 04 • Termodinâmica Protoplanetária</span>
+        <button class="toggle-ui-btn" id="btn-toggle-ui">
+          <span id="ui-icon">👁️</span> <span id="ui-btn-text">Ocultar Texto</span>
+        </button>
+      </div>
+
+      <div class="collapsible-text" id="collapsible-header">
+        <h1>Diferenciação Planetária</h1>
+      </div>
+
+      <div class="collapsible-text" id="collapsible-body">
+        <div class="content-card">
+          <div id="text-container">
+            <h2>Linha de Congelamento</h2>
+            <p>
+              A temperatura dentro do disco protoplanetário dependia drasticamente da distância em relação ao Sol. A <strong>Linha de Congelamento (~2,7 UA)</strong> dividiu o Sistema Solar em duas zonas distintas.
+            </p>
+            <p>
+              Escolha uma simulação abaixo para observar como a física térmica moldou o nascimento dos planetas terrestres e dos gigantes.
+            </p>
+          </div>
+
+          <div class="mode-selector">
+            <button class="mode-btn active-overview" id="btn-overview">Visão Geral & Linha de Congelamento</button>
+            <button class="mode-btn" id="btn-rocky">Planetas Rochosos (Quente)</button>
+            <button class="mode-btn" id="btn-gas">Gigantes Gasosos (Frio)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="control-panel">
+      <div class="control-row">
+        <span id="slider-label">POSIÇÃO ORBITAL NO DISCO</span>
+        <span id="mode-status-text">Zona Interna (< 2.7 UA)</span>
+      </div>
+
+      <div class="slider-container">
+        <input type="range" id="distance-slider" min="0.4" max="30" step="0.2" value="1.0">
+        <button class="btn-action" id="btn-wind">Ativar Vento Protostelar</button>
+      </div>
+
+      <div class="telemetry">
+        <div>
+          <span class="metric-name">Distância Orbital</span>
+          <span class="metric-value" id="tele-dist">1.0 UA</span>
+        </div>
+        <div>
+          <span class="metric-name">Temperatura Local</span>
+          <span class="metric-value" id="tele-temp">~600 K</span>
+        </div>
+        <div>
+          <span class="metric-name">Estado dos Voláteis</span>
+          <span class="metric-value" id="tele-state" style="color: #ef4444;">Evaporado / Gás</span>
+        </div>
+        <div>
+          <span class="metric-name">Planetas Resultantes</span>
+          <span class="metric-value" id="tele-type" style="color: #fca5a5;">Rochosos (Terrestres)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('space-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Toggle de visibilidade do texto
+    const btnToggleUI = document.getElementById('btn-toggle-ui');
+    const uiIcon = document.getElementById('ui-icon');
+    const uiBtnText = document.getElementById('ui-btn-text');
+    const collapsibleHeader = document.getElementById('collapsible-header');
+    const collapsibleBody = document.getElementById('collapsible-body');
+
+    let isCollapsed = false;
+    btnToggleUI.addEventListener('click', () => {
+      isCollapsed = !isCollapsed;
+      collapsibleHeader.classList.toggle('collapsed', isCollapsed);
+      collapsibleBody.classList.toggle('collapsed', isCollapsed);
+      uiIcon.textContent = isCollapsed ? '👁️‍🗨️' : '👁️';
+      uiBtnText.textContent = isCollapsed ? 'Exibir Texto' : 'Ocultar Texto';
+    });
+
+    // Elementos da interface
+    const slider = document.getElementById('distance-slider');
+    const btnOverview = document.getElementById('btn-overview');
+    const btnRocky = document.getElementById('btn-rocky');
+    const btnGas = document.getElementById('btn-gas');
+    const btnWind = document.getElementById('btn-wind');
+
+    const teleDist = document.getElementById('tele-dist');
+    const teleTemp = document.getElementById('tele-temp');
+    const teleState = document.getElementById('tele-state');
+    const teleType = document.getElementById('tele-type');
+    const modeStatusText = document.getElementById('mode-status-text');
+    const textContainer = document.getElementById('text-container');
+
+    let currentMode = 'overview'; // 'overview', 'rocky', 'gas'
+    let solarWindActive = false;
+    let windProgress = 0;
+
+    // Definição dos textos reais para cada estado
+    const TEXT_PRESETS = {
+      overview: `
+        <h2>Gradiente Térmico e a Linha de Congelamento</h2>
+        <p>Próximo ao Sol, o calor intenso impedia que gases leves e água se condensassem. A <strong>~2,7 UA (Linha de Neve)</strong>, a temperatura cai abaixo de 150 K, permitindo a cristalização de gelo e o acúmulo de vastos envoltórios gasosos.</p>
+      `,
+      rocky: `
+        <h2>1. Planetas Rochosos (Terrestres)</h2>
+        <p>Perto do Sol (Mercúrio, Vênus, Terra, Marte), temperaturas entre 400 K e 1500 K fizeram com que os compostos voláteis (água, hidrogênio, hélio) evaporassem. Sobraram apenas silicatos e metais pesados de alto ponto de fusão, formando superfícies sólidas e rochosas.</p>
+      `,
+      gas: `
+        <h2>2. Gigantes Gasosos e de Gelo</h2>
+        <p>Nas regiões frias (Júpiter, Saturno, Urano, Netuno), abaixo da Linha de Congelamento, o gelo abundante permitiu que os núcleos planetários crescessem rapidamente até ~10 vezes a massa da Terra. Essa gravidade massiva capturou e reteve gigantescas atmosferas de Hidrogênio e Hélio.</p>
+      `
+    };
+
+    // Coleção de partículas simuladas
+    const PARTICLES_COUNT = 900;
+    class GrainParticle {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.au = Math.random() < 0.4 ? Math.random() * 2.3 + 0.4 : Math.random() * 27 + 2.8;
+        this.angle = Math.random() * Math.PI * 2;
+
+        const r = Math.random();
+        if (r < 0.75) this.type = 'volatile';
+        else if (r < 0.90) this.type = 'silicate';
+        else this.type = 'iron';
+
+        this.speed = (Math.random() * 0.5 + 0.8) * (1 / Math.sqrt(this.au));
+        this.evaporated = false;
+      }
+
+      update() {
+        this.angle += 0.005 * this.speed;
+
+        if (this.type === 'volatile' && this.au < 2.7) {
+          this.evaporated = true;
+        } else {
+          this.evaporated = false;
+        }
+
+        if (solarWindActive && this.type === 'volatile' && this.au < windProgress) {
+          this.au += 0.15;
+        }
+      }
+    }
+
+    const particles = Array.from({ length: PARTICLES_COUNT }, () => new GrainParticle());
+
+    const PLANETS_DATA = [
+      { name: 'Mercúrio', au: 0.4, r: 4, color: '#a8a29e', type: 'rocky' },
+      { name: 'Vênus', au: 0.7, r: 7, color: '#f59e0b', type: 'rocky' },
+      { name: 'Terra', au: 1.0, r: 8, color: '#38bdf8', type: 'rocky' },
+      { name: 'Marte', au: 1.5, r: 6, color: '#ef4444', type: 'rocky' },
+      { name: 'Júpiter', au: 5.2, r: 24, color: '#eab308', type: 'gas', hasAtmosphere: true },
+      { name: 'Saturno', au: 9.5, r: 19, color: '#fde047', type: 'gas', rings: true, hasAtmosphere: true },
+      { name: 'Urano', au: 19.2, r: 13, color: '#a5f3fc', type: 'ice', hasAtmosphere: true },
+      { name: 'Netuno', au: 30.0, r: 12, color: '#3b82f6', type: 'ice', hasAtmosphere: true }
+    ];
+
+    function updateTelemetry() {
+      const au = parseFloat(slider.value);
+      teleDist.textContent = `${au.toFixed(1)} UA`;
+
+      const temp = Math.round(300 / Math.sqrt(au / 2.7));
+      teleTemp.textContent = `${temp} K`;
+
+      if (au < 2.7) {
+        teleState.textContent = 'Evaporado (Gás Disperso)';
+        teleState.style.color = '#ef4444';
+        teleType.textContent = 'Rochoso (Sólido/Metal)';
+        teleType.style.color = '#fca5a5';
+        modeStatusText.textContent = 'Zona Quente Interna (< 2.7 UA)';
+      } else {
+        teleState.textContent = 'Condensado (Gelo Sólido)';
+        teleState.style.color = '#38bdf8';
+        if (au < 15) {
+          teleType.textContent = 'Gigante Gasoso (H / He)';
+          teleType.style.color = '#7dd3fc';
+        } else {
+          teleType.textContent = 'Gigante de Gelo (H2O / CH4)';
+          teleType.style.color = '#a5f3fc';
+        }
+        modeStatusText.textContent = 'Zona Fria Externa (> 2.7 UA)';
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      btnOverview.className = 'mode-btn' + (mode === 'overview' ? ' active-overview' : '');
+      btnRocky.className = 'mode-btn' + (mode === 'rocky' ? ' active-rocky' : '');
+      btnGas.className = 'mode-btn' + (mode === 'gas' ? ' active-gas' : '');
+
+      textContainer.innerHTML = TEXT_PRESETS[mode];
+
+      if (mode === 'rocky') slider.value = 1.0;
+      if (mode === 'gas') slider.value = 5.2;
+      updateTelemetry();
+    }
+
+    btnOverview.addEventListener('click', () => setMode('overview'));
+    btnRocky.addEventListener('click', () => setMode('rocky'));
+    btnGas.addEventListener('click', () => setMode('gas'));
+
+    slider.addEventListener('input', () => {
+      const val = parseFloat(slider.value);
+      if (val < 2.7 && currentMode === 'gas') setMode('rocky');
+      if (val >= 2.7 && currentMode === 'rocky') setMode('gas');
+      updateTelemetry();
+    });
+
+    btnWind.addEventListener('click', () => {
+      solarWindActive = true;
+      windProgress = 0.4;
+    });
+
+    function render() {
+      ctx.fillStyle = '#020205';
+      ctx.fillRect(0, 0, width, height);
+
+      const centerX = currentMode === 'overview' ? width * 0.15 : width * 0.1;
+      const centerY = height * 0.5;
+
+      let scale = (width * 0.75) / 32;
+      if (currentMode === 'rocky') scale = (width * 0.6) / 2.2;
+      if (currentMode === 'gas') scale = (width * 0.65) / 32;
+
+      // Sol Protoplanetário
+      ctx.save();
+      const sunGlow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, scale * 1.2);
+      sunGlow.addColorStop(0, '#ffffff');
+      sunGlow.addColorStop(0.3, '#f59e0b');
+      sunGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, scale * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Linha de Neve
+      const frostLineX = centerX + 2.7 * scale;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(frostLineX, 0);
+      ctx.lineTo(frostLineX, height);
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px Orbitron, sans-serif';
+      ctx.fillText('LINHA DE NEVE (~2.7 UA / 150 K)', frostLineX + 8, 30);
+      ctx.restore();
+
+      // Partículas de matéria
+      for (let p of particles) {
+        p.update();
+
+        const pX = centerX + Math.cos(p.angle) * (p.au * scale);
+        const pY = centerY + Math.sin(p.angle) * (p.au * scale) * 0.4;
+
+        ctx.beginPath();
+        ctx.arc(pX, pY, p.type === 'volatile' ? 1.2 : 1.8, 0, Math.PI * 2);
+
+        if (p.type === 'volatile') {
+          if (p.evaporated) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+          } else {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+          }
+        } else {
+          ctx.fillStyle = p.type === 'iron' ? '#e2e8f0' : '#d97706';
+        }
+        ctx.fill();
+      }
+
+      // Varredura de vento solar
+      if (solarWindActive) {
+        windProgress += 0.3;
+        const windX = centerX + windProgress * scale;
+
+        ctx.save();
+        const windGrad = ctx.createLinearGradient(windX - 40, 0, windX, 0);
+        windGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
+        windGrad.addColorStop(1, 'rgba(245, 158, 11, 0.4)');
+        ctx.fillStyle = windGrad;
+        ctx.fillRect(windX - 40, 0, 40, height);
+        ctx.restore();
+
+        if (windProgress > 32) solarWindActive = false;
+      }
+
+      // Planetas
+      const userSelectedAU = parseFloat(slider.value);
+      for (let planet of PLANETS_DATA) {
+        if (currentMode === 'rocky' && planet.au > 2.2) continue;
+        if (currentMode === 'gas' && planet.au < 2.5) continue;
+
+        const planetX = centerX + planet.au * scale;
+        const planetY = centerY;
+        const isSelected = Math.abs(planet.au - userSelectedAU) < 0.3;
+
+        ctx.save();
+        if (planet.hasAtmosphere) {
+          ctx.beginPath();
+          ctx.arc(planetX, planetY, planet.r * 1.7, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(56, 189, 248, ${isSelected ? 0.35 : 0.15})`;
+          ctx.fill();
+        }
+
+        if (planet.rings) {
+          ctx.beginPath();
+          ctx.ellipse(planetX, planetY, planet.r * 2.2, planet.r * 0.6, 0.3, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(planetX, planetY, planet.r, 0, Math.PI * 2);
+        ctx.fillStyle = planet.color;
+        if (isSelected) {
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 15;
+        }
+        ctx.fill();
+
+        ctx.fillStyle = isSelected ? '#ffffff' : '#94a3b8';
+        ctx.font = `${isSelected ? 'bold 12px' : '10px'} Orbitron, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(planet.name, planetX, planetY + planet.r + 16);
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    setMode('overview');
+    render();
+  </script>
+</body>
+</html>
